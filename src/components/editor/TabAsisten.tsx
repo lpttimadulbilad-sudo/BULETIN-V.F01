@@ -48,6 +48,19 @@ export function TabAsisten({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const parseResponsePayload = async (res: Response) => {
+    const text = await res.text();
+    try {
+      return JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      return {
+        error: text
+          ? `Server mengembalikan respons non-JSON (${res.status}): ${text.slice(0, 140)}`
+          : `Permintaan gagal dengan status ${res.status}.`,
+      };
+    }
+  };
+
   const handleGenerate = async () => {
     if (!topik.trim()) {
       setErrorMsg('Silakan isi topik atau tema kajian terlebih dahulu.');
@@ -69,12 +82,14 @@ export function TabAsisten({
         }),
       });
 
-      const payload = await res.json();
+      const payload = await parseResponsePayload(res);
       if (!res.ok) {
-        throw new Error(payload?.error || 'Gagal membuat draf buletin.');
+        throw new Error(
+          typeof payload?.error === 'string' ? payload.error : 'Gagal membuat draf buletin.'
+        );
       }
 
-      onApplyDraft(payload as GeneratedDraft);
+      onApplyDraft(payload as unknown as GeneratedDraft);
       setSuccessMsg(
         'Draf buletin berhasil dibuat dan diisikan ke formulir editor. Pratinjau kertas sudah diperbarui.'
       );
@@ -110,12 +125,16 @@ export function TabAsisten({
         }),
       });
 
-      const payload = await res.json();
+      const payload = await parseResponsePayload(res);
       if (!res.ok) {
-        throw new Error(payload?.error || 'Gagal merapikan dan memadatkan teks.');
+        throw new Error(
+          typeof payload?.error === 'string'
+            ? payload.error
+            : 'Gagal merapikan dan memadatkan teks.'
+        );
       }
 
-      onApplyCompact(payload as CompactResult);
+      onApplyCompact(payload as unknown as CompactResult);
       setSuccessMsg(
         'Artikel berhasil dirapikan dan dipadatkan agar lebih pas di lembar cetak.'
       );
