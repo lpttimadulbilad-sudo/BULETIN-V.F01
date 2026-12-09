@@ -9,6 +9,7 @@ import {
   CompactResult,
   EditorTab,
   GeneratedDraft,
+  PageTarget,
 } from './types/bulletin';
 import { exportToPdf, exportToWord } from './utils/exportBulletin';
 
@@ -16,10 +17,27 @@ function loadInitialData(): BulletinData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<BulletinData>;
+      const parsed = JSON.parse(raw) as Partial<BulletinData> & {
+        targetHalamanA5?: unknown;
+      };
+
+      let targetHalaman: PageTarget = SAMPLE_BULLETIN.targetHalaman;
+      const rawTarget =
+        parsed.targetHalaman !== undefined ? parsed.targetHalaman : parsed.targetHalamanA5;
+      if (rawTarget === 'auto') {
+        targetHalaman = 'auto';
+      } else if (rawTarget !== undefined) {
+        const n = Number(rawTarget);
+        if (Number.isFinite(n) && n >= 1) {
+          targetHalaman = Math.min(50, Math.max(1, Math.round(n)));
+        }
+      }
+
       return {
         ...SAMPLE_BULLETIN,
         ...parsed,
+        targetHalaman,
+        tampilkanDalil: parsed.tampilkanDalil ?? true,
         tipografiJudul: {
           ...SAMPLE_BULLETIN.tipografiJudul,
           ...(parsed.tipografiJudul ?? {}),
@@ -139,7 +157,7 @@ export default function App() {
     setData((prev) => ({
       ...SAMPLE_BULLETIN,
       ukuranKertas: prev.ukuranKertas,
-      targetHalamanA5: prev.targetHalamanA5,
+      targetHalaman: prev.targetHalaman,
       orientasi: prev.orientasi,
       marginMm: prev.marginMm,
       kolomArtikel: prev.kolomArtikel,
@@ -162,10 +180,11 @@ export default function App() {
       judulArtikel: draft.judul || prev.judulArtikel,
       subjudulArtikel: draft.subjudul || prev.subjudulArtikel,
       isiArtikel: draft.isiArtikel || prev.isiArtikel,
-      dalilArab: draft.dalilArab || prev.dalilArab,
-      dalilTerjemahan: draft.dalilTerjemahan || prev.dalilTerjemahan,
-      dalilSumber: draft.dalilSumber || prev.dalilSumber,
-      tampilkanHikmah: true,
+      dalilArab: draft.dalilArab || (prev.tampilkanDalil ? prev.dalilArab : ''),
+      dalilTerjemahan:
+        draft.dalilTerjemahan || (prev.tampilkanDalil ? prev.dalilTerjemahan : ''),
+      dalilSumber: draft.dalilSumber || (prev.tampilkanDalil ? prev.dalilSumber : ''),
+      tampilkanHikmah: prev.tampilkanHikmah,
       judulHikmah: draft.hikmahJudul || prev.judulHikmah,
       isiHikmah: draft.hikmahIsi || prev.isiHikmah,
     }));

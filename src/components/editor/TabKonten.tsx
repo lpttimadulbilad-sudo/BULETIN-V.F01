@@ -88,55 +88,79 @@ export function TabKonten({ data, onChange }: TabKontenProps) {
       </section>
 
       <section className="space-y-4">
-        <div className="border-b border-stone-200 pb-2">
-          <h2 className="text-sm font-semibold text-stone-900">Boks Dalil Utama (Al-Qur&apos;an / Hadis)</h2>
-          <p className="text-xs text-stone-500 mt-0.5">
-            Ditampilkan dalam kotak sorotan khusus pada lembaran buletin.
-          </p>
+        <div className="flex items-center justify-between border-b border-stone-200 pb-2">
+          <div>
+            <h2 className="text-sm font-semibold text-stone-900">
+              Boks Dalil Utama (Al-Qur&apos;an / Hadis)
+            </h2>
+            <p className="mt-0.5 text-xs text-stone-500">
+              Ditampilkan dalam kotak sorotan khusus pada lembaran buletin.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={data.tampilkanDalil}
+            onClick={() => onChange('tampilkanDalil', !data.tampilkanDalil)}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5132] ${
+              data.tampilkanDalil ? 'bg-[#0F5132]' : 'bg-stone-300'
+            }`}
+          >
+            <span className="sr-only">Aktifkan Boks Dalil Utama</span>
+            <span
+              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                data.tampilkanDalil ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
         </div>
 
-        <div>
-          <label htmlFor="dalilArab" className={LABEL_CLASS}>
-            Teks Arab (Rata Kanan / RTL)
-          </label>
-          <textarea
-            id="dalilArab"
-            rows={3}
-            dir="rtl"
-            value={data.dalilArab}
-            onChange={(e) => onChange('dalilArab', e.target.value)}
-            placeholder="اكتب نص الآية أو الحديث هنا..."
-            className={`${INPUT_CLASS} font-arabic text-right text-xl leading-[2.1]`}
-          />
-        </div>
+        {data.tampilkanDalil && (
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="dalilArab" className={LABEL_CLASS}>
+                Teks Arab (Rata Kanan / RTL)
+              </label>
+              <textarea
+                id="dalilArab"
+                rows={3}
+                dir="rtl"
+                value={data.dalilArab}
+                onChange={(e) => onChange('dalilArab', e.target.value)}
+                placeholder="اكتب نص الآية أو الحديث هنا..."
+                className={`${INPUT_CLASS} font-arabic text-right text-xl leading-[2.1]`}
+              />
+            </div>
 
-        <div>
-          <label htmlFor="dalilTerjemahan" className={LABEL_CLASS}>
-            Terjemahan Bahasa Indonesia
-          </label>
-          <textarea
-            id="dalilTerjemahan"
-            rows={3}
-            value={data.dalilTerjemahan}
-            onChange={(e) => onChange('dalilTerjemahan', e.target.value)}
-            placeholder="Masukkan arti ayat atau hadis dalam bahasa Indonesia..."
-            className={INPUT_CLASS}
-          />
-        </div>
+            <div>
+              <label htmlFor="dalilTerjemahan" className={LABEL_CLASS}>
+                Terjemahan Bahasa Indonesia
+              </label>
+              <textarea
+                id="dalilTerjemahan"
+                rows={3}
+                value={data.dalilTerjemahan}
+                onChange={(e) => onChange('dalilTerjemahan', e.target.value)}
+                placeholder="Masukkan arti ayat atau hadis dalam bahasa Indonesia..."
+                className={INPUT_CLASS}
+              />
+            </div>
 
-        <div>
-          <label htmlFor="dalilSumber" className={LABEL_CLASS}>
-            Sumber Rujukan
-          </label>
-          <input
-            id="dalilSumber"
-            type="text"
-            value={data.dalilSumber}
-            onChange={(e) => onChange('dalilSumber', e.target.value)}
-            placeholder="Contoh: QS. Al-Baqarah: 183 atau HR. Bukhari no. 1442"
-            className={INPUT_CLASS}
-          />
-        </div>
+            <div>
+              <label htmlFor="dalilSumber" className={LABEL_CLASS}>
+                Sumber Rujukan
+              </label>
+              <input
+                id="dalilSumber"
+                type="text"
+                value={data.dalilSumber}
+                onChange={(e) => onChange('dalilSumber', e.target.value)}
+                placeholder="Contoh: QS. Al-Baqarah: 183 atau HR. Bukhari no. 1442"
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="space-y-4">

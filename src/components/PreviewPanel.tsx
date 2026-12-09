@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import {
   getFontClass,
+  MAX_CUSTOM_PAGES,
+  MIN_CUSTOM_PAGES,
   PAPER_SPECS,
   SUBTITLE_SIZE_MAP,
   THEME_PALETTES,
@@ -50,24 +52,54 @@ function parseArticleBlocks(raw: string): ParsedBlock[] {
   });
 }
 
+function splitParagraphIntoTwo(text: string): [string, string] | null {
+  const sentences = text.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g);
+  if (sentences && sentences.length >= 2) {
+    const mid = Math.ceil(sentences.length / 2);
+    const first = sentences.slice(0, mid).join('').trim();
+    const second = sentences.slice(mid).join('').trim();
+    if (first && second) return [first, second];
+  }
+
+  const words = text.trim().split(/\s+/);
+  if (words.length >= 24) {
+    const mid = Math.ceil(words.length / 2);
+    return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+  }
+  return null;
+}
+
 function expandBlocksForPagination(blocks: ParsedBlock[], minChunks: number): ParsedBlock[] {
   if (blocks.length === 0 || blocks.length >= minChunks) return blocks;
 
-  const expanded: ParsedBlock[] = [];
-  for (const block of blocks) {
-    if (block.type === 'heading' || expanded.length + (blocks.length - expanded.length) >= minChunks) {
-      expanded.push(block);
-      continue;
+  const expanded = [...blocks];
+  let safety = 0;
+
+  while (expanded.length < minChunks && safety < 80) {
+    safety += 1;
+    let bestIdx = -1;
+    let bestLen = 0;
+
+    for (let i = 0; i < expanded.length; i++) {
+      const b = expanded[i];
+      if (b.type === 'paragraph' && b.text.length > bestLen) {
+        bestLen = b.text.length;
+        bestIdx = i;
+      }
     }
-    const sentences = block.text.match(/[^.!?]+[.!?]+(?:\s+|$)/g);
-    if (sentences && sentences.length >= 2) {
-      const mid = Math.ceil(sentences.length / 2);
-      expanded.push({ type: 'paragraph', text: sentences.slice(0, mid).join('').trim() });
-      expanded.push({ type: 'paragraph', text: sentences.slice(mid).join('').trim() });
-    } else {
-      expanded.push(block);
-    }
+
+    if (bestIdx === -1) break;
+    const split = splitParagraphIntoTwo(expanded[bestIdx].text);
+    if (!split) break;
+
+    expanded.splice(
+      bestIdx,
+      1,
+      { type: 'paragraph', text: split[0] },
+      { type: 'paragraph', text: split[1] }
+    );
   }
+
   return expanded;
 }
 
@@ -96,10 +128,15 @@ function paginateBlocks(blocks: ParsedBlock[], pageCount: number): ParsedBlock[]
     pages[currentPage].push(block);
     runningChars += block.text.length + 40;
 
+    const remainingBlocks = prepared.length - 1 - i;
+    const remainingPages = pageCount - 1 - currentPage;
+    const shouldAdvanceForRemainder =
+      remainingPages > 0 && remainingBlocks <= remainingPages && block.type !== 'heading';
+
     if (
       currentPage < pageCount - 1 &&
-      runningChars >= cumulativeTarget &&
-      block.type !== 'heading'
+      block.type !== 'heading' &&
+      (runningChars >= cumulativeTarget || shouldAdvanceForRemainder)
     ) {
       currentPage += 1;
       cumulativeTarget += (weights[currentPage] / totalWeight) * totalChars;
@@ -410,7 +447,10 @@ function DalilBox({
   compact?: boolean;
 }) {
   const hasDalil =
-    data.dalilArab.trim() || data.dalilTerjemahan.trim() || data.dalilSumber.trim();
+    data.tampilkanDalil !== false &&
+    Boolean(
+      data.dalilArab.trim() || data.dalilTerjemahan.trim() || data.dalilSumber.trim()
+    );
   if (!hasDalil) return null;
 
   const translationPt = Math.max(8, bodySizePt - 0.6);
@@ -606,26 +646,30 @@ export function PreviewPanel({ data, onRequestCompact }: PreviewPanelProps) {
   );
 
   const pageCount = useMemo(() => {
+    if (data.targetHalaman !== 'auto') {
+      const parsed = Number(data.targetHalaman);
+      if (Number.isFinite(parsed) && parsed >= MIN_CUSTOM_PAGES) {
+        return Math.min(MAX_CUSTOM_PAGES, Math.max(MIN_CUSTOM_PAGES, Math.round(parsed)));
+      }
+    }
+
     const inlineImagesWeight =
       (belowTitleImages.length + midArticleImages.length + endArticleImages.length) * 85;
 
     if (isA5) {
-      if (data.targetHalamanA5 !== 'auto') {
-        return Number(data.targetHalamanA5);
-      }
       const printableAreaRatio =
         ((sheetWidthMm - data.marginMm * 2) * (sheetHeightMm - data.marginMm * 2)) /
         (122 * 184);
       const fontScale = (10 / bodySizePt) * (10 / bodySizePt);
       const wordsPerA5Page = Math.max(120, Math.round(175 * printableAreaRatio * fontScale));
       const extraBoxesWords =
-        (data.dalilArab.trim() ? 65 : 0) +
+        (data.tampilkanDalil !== false && data.dalilArab.trim() ? 65 : 0) +
         (data.tampilkanHikmah && data.isiHikmah.trim() ? 55 : 0) +
         (data.infoKegiatan.trim() || data.rekeningDonasi.trim() ? 45 : 0) +
         inlineImagesWeight;
       const estimatedPages = Math.ceil((wordCount + extraBoxesWords + 75) / wordsPerA5Page);
-      const clamped = Math.min(8, Math.max(2, estimatedPages));
-      return clamped % 2 === 0 ? clamped : Math.min(8, clamped + 1);
+      const clamped = Math.min(MAX_CUSTOM_PAGES, Math.max(2, estimatedPages));
+      return clamped % 2 === 0 ? clamped : Math.min(MAX_CUSTOM_PAGES, clamped + 1);
     }
 
     const printableAreaRatio =
@@ -634,17 +678,21 @@ export function PreviewPanel({ data, onRequestCompact }: PreviewPanelProps) {
     const fontScale = (10 / bodySizePt) * (10 / bodySizePt);
     const capacityWords = Math.round(520 * printableAreaRatio * fontScale);
     const extraBoxesWords =
-      (data.dalilArab.trim() ? 75 : 0) +
+      (data.tampilkanDalil !== false && data.dalilArab.trim() ? 75 : 0) +
       (data.tampilkanHikmah && data.isiHikmah.trim() ? 65 : 0) +
       inlineImagesWeight;
     const totalEffective = wordCount + extraBoxesWords;
 
     if (totalEffective <= capacityWords) return 1;
-    return Math.min(4, Math.ceil(totalEffective / Math.max(280, capacityWords)));
+    return Math.min(
+      MAX_CUSTOM_PAGES,
+      Math.ceil(totalEffective / Math.max(280, capacityWords))
+    );
   }, [
     isA5,
-    data.targetHalamanA5,
+    data.targetHalaman,
     data.marginMm,
+    data.tampilkanDalil,
     data.dalilArab,
     data.tampilkanHikmah,
     data.isiHikmah,
@@ -689,6 +737,7 @@ export function PreviewPanel({ data, onRequestCompact }: PreviewPanelProps) {
   }, [sheetWidthPx]);
 
   useEffect(() => {
+    sheetRefs.current = sheetRefs.current.slice(0, pageCount);
     const rafId = requestAnimationFrame(() => {
       const overflowing: number[] = [];
       for (let i = 0; i < pageCount; i++) {
@@ -718,6 +767,10 @@ export function PreviewPanel({ data, onRequestCompact }: PreviewPanelProps) {
             size: ${sheetWidthMm}mm ${sheetHeightMm}mm;
             margin: 0;
           }
+          .print-sheet {
+            width: ${sheetWidthMm}mm !important;
+            height: ${Math.max(50, sheetHeightMm - 0.4)}mm !important;
+          }
         }
       `}</style>
 
@@ -743,8 +796,9 @@ export function PreviewPanel({ data, onRequestCompact }: PreviewPanelProps) {
             <div className="flex flex-wrap items-center gap-1.5 text-stone-600 tabular-nums">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-[#064E3B]" aria-hidden="true" />
               <span>
-                {paperSpec.nama} {isLandscape ? 'Lanskap' : 'Potret'} ({pageCount} Halaman · Margin{' '}
-                {data.marginMm} mm · {data.kolomArtikel} Kolom)
+                {paperSpec.nama} {isLandscape ? 'Lanskap' : 'Potret'} ({pageCount} Halaman
+                {data.targetHalaman === 'auto' ? ' Otomatis' : ''} · Margin {data.marginMm} mm ·{' '}
+                {data.kolomArtikel} Kolom)
               </span>
               <span aria-hidden="true">·</span>
               <span>{wordCount} kata</span>
@@ -796,7 +850,9 @@ export function PreviewPanel({ data, onRequestCompact }: PreviewPanelProps) {
             return (
               <div
                 key={`sheet-wrap-${pageIndex}`}
-                className="print-paper-wrapper flex flex-col items-center"
+                className={`print-paper-wrapper print-sheet-item flex flex-col items-center ${
+                  isLastPage ? 'print-page-last' : 'print-page-break'
+                }`}
               >
                 {pageCount > 1 && (
                   <div className="no-print mb-1.5 text-[11px] font-medium text-stone-500 tabular-nums">

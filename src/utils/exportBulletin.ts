@@ -419,7 +419,10 @@ export async function exportToWord(data: BulletinData): Promise<void> {
   }
 
   const hasDalil =
-    data.dalilArab.trim() || data.dalilTerjemahan.trim() || data.dalilSumber.trim();
+    data.tampilkanDalil !== false &&
+    Boolean(
+      data.dalilArab.trim() || data.dalilTerjemahan.trim() || data.dalilSumber.trim()
+    );
   if (hasDalil) {
     const dalilParagraphs: Paragraph[] = [
       new Paragraph({

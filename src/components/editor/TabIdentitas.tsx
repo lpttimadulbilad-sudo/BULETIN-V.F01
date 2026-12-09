@@ -1,7 +1,11 @@
-import { RotateCcw } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Minus, Plus, RotateCcw } from 'lucide-react';
 import {
   BODY_COLOR_PRESETS,
   DEFAULT_TYPOGRAPHY,
+  MAX_CUSTOM_PAGES,
+  MIN_CUSTOM_PAGES,
+  PAGE_TARGET_PRESETS,
   PAPER_SPECS,
   SUBTITLE_COLOR_PRESETS,
   SUBTITLE_SIZE_MAP,
@@ -9,7 +13,6 @@ import {
   TITLE_COLOR_PRESETS,
 } from '../../data/presets';
 import {
-  A5PageTarget,
   BodySizePreset,
   BulletinData,
   BulletinFontFamily,
@@ -103,6 +106,20 @@ function ColorPickerGroup({
 export function TabIdentitas({ data, onChange }: TabIdentitasProps) {
   const themes = Object.values(THEME_PALETTES);
   const activeTheme = THEME_PALETTES[data.temaWarna];
+
+  const [customPageInput, setCustomPageInput] = useState<string>(
+    data.targetHalaman === 'auto' ? '' : String(data.targetHalaman)
+  );
+
+  useEffect(() => {
+    setCustomPageInput(data.targetHalaman === 'auto' ? '' : String(data.targetHalaman));
+  }, [data.targetHalaman]);
+
+  const applyClampedPages = (rawVal: number) => {
+    const clamped = Math.min(MAX_CUSTOM_PAGES, Math.max(MIN_CUSTOM_PAGES, Math.round(rawVal)));
+    onChange('targetHalaman', clamped);
+    setCustomPageInput(String(clamped));
+  };
 
   const handleResetTypography = () => {
     onChange('tipografiJudul', DEFAULT_TYPOGRAPHY.tipografiJudul);
@@ -243,43 +260,137 @@ export function TabIdentitas({ data, onChange }: TabIdentitasProps) {
           </div>
         </div>
 
-        {/* Target Jumlah Halaman Booklet A5 */}
-        {data.ukuranKertas === 'a5' && (
-          <div className="space-y-2 border-y border-stone-200 py-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-stone-800">
-                Target Jumlah Halaman Booklet A5
-              </span>
-              <span className="text-[11px] text-stone-500">Format Booklet A5</span>
-            </div>
-            <div className="grid grid-cols-4 gap-2">
-              {(
-                [
-                  { id: 'auto' as A5PageTarget, label: 'Otomatis' },
-                  { id: '4' as A5PageTarget, label: '4 Halaman' },
-                  { id: '6' as A5PageTarget, label: '6 Halaman' },
-                  { id: '8' as A5PageTarget, label: '8 Halaman' },
-                ] as const
-              ).map((opt) => {
-                const active = data.targetHalamanA5 === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => onChange('targetHalamanA5', opt.id)}
-                    className={`h-9 rounded-md border px-2 text-xs font-medium transition-colors whitespace-nowrap ${
-                      active
-                        ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                        : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+        {/* Target Jumlah Halaman (Berlaku untuk semua ukuran kertas) */}
+        <div className="space-y-3 border-y border-stone-200 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-stone-800">
+              Target Jumlah Halaman
+            </span>
+            <span className="text-[11px] font-semibold text-[#064E3B] tabular-nums">
+              {data.targetHalaman === 'auto'
+                ? `Otomatis · ${PAPER_SPECS[data.ukuranKertas].nama}`
+                : `${data.targetHalaman} Halaman · ${PAPER_SPECS[data.ukuranKertas].nama}`}
+            </span>
+          </div>
+          <p className="text-[11px] leading-relaxed text-stone-500">
+            Berlaku untuk seluruh ukuran kertas (A4, A5 Booklet, F4, dan Letter). Pilih otomatis
+            sesuai panjang naskah, pilihan cepat, atau atur angka kustom 1–{MAX_CUSTOM_PAGES} halaman.
+          </p>
+
+          <div className="grid grid-cols-5 gap-1.5">
+            <button
+              type="button"
+              onClick={() => onChange('targetHalaman', 'auto')}
+              className={`h-9 rounded-md border px-1.5 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                data.targetHalaman === 'auto'
+                  ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                  : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+              }`}
+            >
+              Otomatis
+            </button>
+            {PAGE_TARGET_PRESETS.map((num) => {
+              const active = data.targetHalaman === num;
+              return (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => onChange('targetHalaman', num)}
+                  className={`h-9 rounded-md border px-1.5 text-[11px] font-medium transition-colors tabular-nums whitespace-nowrap ${
+                    active
+                      ? 'border-[#064E3B] bg-[#064E3B] text-white font-semibold'
+                      : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                  }`}
+                >
+                  {num} Hal
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Input Jumlah Halaman Kustom (1-50) */}
+          <div
+            className={`flex flex-wrap items-center justify-between gap-2.5 rounded-lg border px-3 py-2 transition-colors ${
+              data.targetHalaman !== 'auto' &&
+              !PAGE_TARGET_PRESETS.includes(data.targetHalaman)
+                ? 'border-[#064E3B] bg-[#F2F8F4]'
+                : 'border-stone-200 bg-stone-50/70'
+            }`}
+          >
+            <label
+              htmlFor="customPageTargetInput"
+              className="text-xs font-medium text-stone-700"
+            >
+              Jumlah Kustom ({MIN_CUSTOM_PAGES}–{MAX_CUSTOM_PAGES} hal):
+            </label>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const current =
+                    data.targetHalaman === 'auto' ? 2 : Number(data.targetHalaman);
+                  applyClampedPages(current - 1);
+                }}
+                aria-label="Kurangi jumlah halaman"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-stone-200 bg-white text-stone-700 transition-colors hover:bg-stone-100"
+              >
+                <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <input
+                id="customPageTargetInput"
+                type="number"
+                min={MIN_CUSTOM_PAGES}
+                max={MAX_CUSTOM_PAGES}
+                step={1}
+                placeholder="Bebas"
+                value={customPageInput}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setCustomPageInput(val);
+                  if (val.trim() === '') return;
+                  const parsed = Number(val);
+                  if (
+                    Number.isFinite(parsed) &&
+                    parsed >= MIN_CUSTOM_PAGES &&
+                    parsed <= MAX_CUSTOM_PAGES
+                  ) {
+                    onChange('targetHalaman', Math.round(parsed));
+                  }
+                }}
+                onBlur={() => {
+                  if (customPageInput.trim() === '') {
+                    setCustomPageInput(
+                      data.targetHalaman === 'auto' ? '' : String(data.targetHalaman)
+                    );
+                    return;
+                  }
+                  const parsed = Number(customPageInput);
+                  if (!Number.isFinite(parsed)) {
+                    setCustomPageInput(
+                      data.targetHalaman === 'auto' ? '' : String(data.targetHalaman)
+                    );
+                    return;
+                  }
+                  applyClampedPages(parsed);
+                }}
+                className="h-8 w-20 rounded-md border border-stone-300 bg-white px-2 text-center text-xs font-semibold text-stone-900 tabular-nums focus:border-[#064E3B] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const current =
+                    data.targetHalaman === 'auto' ? 1 : Number(data.targetHalaman);
+                  applyClampedPages(current + 1);
+                }}
+                aria-label="Tambah jumlah halaman"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-stone-200 bg-white text-stone-700 transition-colors hover:bg-stone-100"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <span className="text-[11px] text-stone-500">Halaman</span>
             </div>
           </div>
-        )}
+        </div>
 
         {/* Orientasi Halaman */}
         <div>

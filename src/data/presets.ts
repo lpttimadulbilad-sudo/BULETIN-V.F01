@@ -12,6 +12,11 @@ import {
 
 export const STORAGE_KEY = 'studio_buletin_dakwah_draft_v1';
 
+export const MIN_CUSTOM_PAGES = 1;
+export const MAX_CUSTOM_PAGES = 50;
+
+export const PAGE_TARGET_PRESETS: number[] = [1, 2, 4, 6, 8, 10, 12, 16, 20];
+
 export const PAPER_SPECS: Record<
   PaperSize,
   {
@@ -35,7 +40,7 @@ export const PAPER_SPECS: Record<
     id: 'a5',
     nama: 'A5 Booklet',
     dimensiLabel: '148 × 210 mm',
-    halamanLabel: '2–8 Halaman',
+    halamanLabel: '2+ Halaman',
     widthMm: 148,
     heightMm: 210,
   },
@@ -219,7 +224,7 @@ export const SAMPLE_BULLETIN: BulletinData = {
   tanggalHijriah: '2 Rajab 1448 H',
 
   ukuranKertas: 'a4',
-  targetHalamanA5: 'auto',
+  targetHalaman: 'auto',
   orientasi: 'portrait',
   marginMm: 13,
   kolomArtikel: 2,
@@ -243,6 +248,7 @@ Sedekah subuh tidak menuntut jumlah nominal yang besar. Justru keistiqamahan dal
 
 Dengan membiasakan diri memberi di awal hari, hati akan terasa lebih lapang dan dijauhkan dari sifat kikir. Harta yang dikeluarkan di jalan kebaikan sejatinya tidak pernah berkurang, melainkan tumbuh menjadi tabungan abadi yang kelak menaungi pemiliknya di hari perhitungan.`,
 
+  tampilkanDalil: true,
   dalilArab:
     'مَا مِنْ يَوْمٍ يُصْبِحُ الْعِبَادُ فِيهِ إِلَّا مَلَكَانِ يَنْزِلَانِ فَيَقُولُ أَحَدُهُمَا: اللَّهُمَّ أَعْطِ مُنْفِقًا خَلَفًا، وَيَقُولُ الْآخَرُ: اللَّهُمَّ أَعْطِ مُمْسِكًا تَلَفًا',
   dalilTerjemahan:
@@ -272,7 +278,7 @@ export const EMPTY_BULLETIN: BulletinData = {
   tanggalHijriah: '2 Rajab 1448 H',
 
   ukuranKertas: 'a4',
-  targetHalamanA5: 'auto',
+  targetHalaman: 'auto',
   orientasi: 'portrait',
   marginMm: 13,
   kolomArtikel: 2,
@@ -285,6 +291,7 @@ export const EMPTY_BULLETIN: BulletinData = {
   penulis: 'Tim Redaksi',
   isiArtikel: '',
 
+  tampilkanDalil: true,
   dalilArab: '',
   dalilTerjemahan: '',
   dalilSumber: '',

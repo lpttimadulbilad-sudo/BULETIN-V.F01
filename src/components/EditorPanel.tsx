@@ -75,6 +75,7 @@ export function EditorPanel({
         {activeTab === 'asisten' && (
           <TabAsisten
             data={data}
+            onChange={onChange}
             onApplyDraft={onApplyDraft}
             onApplyCompact={onApplyCompact}
             onSwitchToContent={() => onTabChange('konten')}

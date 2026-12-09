@@ -96,17 +96,31 @@
     display: block !important;
   }
 
+  .print-sheet-item {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-page-break {
+    break-after: page !important;
+    page-break-after: always !important;
+  }
+
+  .print-page-last {
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+
   .print-sheet {
+    transform: none !important;
     box-shadow: none !important;
     border: none !important;
     margin: 0 !important;
-    break-after: page;
-    page-break-after: always;
-  }
-
-  .print-sheet:last-child {
-    break-after: auto;
-    page-break-after: auto;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   .print-margin-guide {

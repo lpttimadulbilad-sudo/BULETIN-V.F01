@@ -2,7 +2,7 @@ export type PaperSize = 'a4' | 'a5' | 'f4' | 'letter';
 
 export type PaperOrientation = 'portrait' | 'landscape';
 
-export type A5PageTarget = 'auto' | '4' | '6' | '8';
+export type PageTarget = 'auto' | number;
 
 export type ColumnCount = 1 | 2 | 3;
 
@@ -68,7 +68,7 @@ export interface BulletinData {
   tanggalHijriah: string;
 
   ukuranKertas: PaperSize;
-  targetHalamanA5: A5PageTarget;
+  targetHalaman: PageTarget;
   orientasi: PaperOrientation;
   marginMm: number;
   kolomArtikel: ColumnCount;
@@ -86,6 +86,7 @@ export interface BulletinData {
   isiArtikel: string;
 
   // Boks Dalil Utama
+  tampilkanDalil: boolean;
   dalilArab: string;
   dalilTerjemahan: string;
   dalilSumber: string;

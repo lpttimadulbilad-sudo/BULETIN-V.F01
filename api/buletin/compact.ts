@@ -13,6 +13,18 @@ interface ResLike {
   status?: (code: number) => { json: (data: unknown) => void };
 }
 
+const ACTIVE_FLASH_MODELS = [
+  'gemini-4-hydrogen',
+  'gemini-3.1-flash-lite',
+  'gemini-3-flash-preview',
+] as const;
+
+const RETRY_DELAYS_MS = [1500, 3000, 4500] as const;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function sendJson(res: ResLike, statusCode: number, payload: unknown) {
   if (typeof res.status === 'function') {
     res.status(statusCode).json(payload);
@@ -52,6 +64,33 @@ function cleanJsonResponse(raw: string): string {
       .trim();
   }
   return trimmed;
+}
+
+function isModelNotFoundError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+  return (
+    message.includes('404') ||
+    message.includes('not_found') ||
+    message.includes('not found') ||
+    message.includes('no longer available') ||
+    message.includes('is not supported')
+  );
+}
+
+function isTransientUnavailableError(err: unknown): boolean {
+  const status =
+    typeof err === 'object' && err !== null && 'status' in err
+      ? Number((err as { status?: unknown }).status)
+      : NaN;
+  if (status === 503) return true;
+
+  const message = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+  return (
+    message.includes('503') ||
+    message.includes('unavailable') ||
+    message.includes('high demand') ||
+    message.includes('overloaded')
+  );
 }
 
 export default async function handler(req: ReqLike, res: ResLike) {
@@ -104,8 +143,7 @@ export default async function handler(req: ReqLike, res: ResLike) {
       },
     });
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+    const requestPayload = {
       contents: `Rapikan dan padatkan naskah buletin dakwah berikut agar muat sempurna dalam format cetak ${paperDesc} tanpa kehilangan pesan inti, dalil, maupun kehangatan bahasanya.
 
 Judul: ${typeof judul === 'string' ? judul : ''}
@@ -137,7 +175,42 @@ Target hasil:
           required: ['subjudul', 'isiArtikel', 'hikmahIsi'],
         },
       },
-    });
+    };
+
+    let response;
+    let lastError: unknown;
+    for (const model of ACTIVE_FLASH_MODELS) {
+      let modelDone = false;
+      for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+        try {
+          response = await ai.models.generateContent({
+            model,
+            ...requestPayload,
+          });
+          modelDone = true;
+          break;
+        } catch (err) {
+          lastError = err;
+          if (attempt < RETRY_DELAYS_MS.length && isTransientUnavailableError(err)) {
+            const delayMs = RETRY_DELAYS_MS[attempt];
+            console.warn(
+              `Vercel /api/buletin/compact (${model}) 503/UNAVAILABLE. Retry ke-${attempt + 1} dalam ${delayMs}ms...`
+            );
+            await sleep(delayMs);
+            continue;
+          }
+          if (!isModelNotFoundError(err)) {
+            throw err;
+          }
+          break;
+        }
+      }
+      if (modelDone) break;
+    }
+
+    if (!response) {
+      throw lastError ?? new Error('Tidak ada model Gemini yang tersedia.');
+    }
 
     const raw = cleanJsonResponse(response.text ?? '');
     if (!raw) {
@@ -151,6 +224,13 @@ Target hasil:
     sendJson(res, 200, parsed);
   } catch (err) {
     console.error('Vercel /api/buletin/compact error:', err);
+    if (isTransientUnavailableError(err)) {
+      sendJson(res, 503, {
+        error:
+          'Layanan AI sedang mengalami trafik tinggi (503 UNAVAILABLE) setelah 3 kali percobaan ulang otomatis. Silakan coba kembali beberapa saat lagi.',
+      });
+      return;
+    }
     const message =
       err instanceof Error ? err.message : 'Terjadi kesalahan server saat memadatkan teks.';
     sendJson(res, 500, { error: message });
