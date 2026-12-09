@@ -37,8 +37,8 @@ export function EditorPanel({
   compactTriggerRef,
 }: EditorPanelProps) {
   return (
-    <aside className="no-print flex h-full flex-col border-r border-stone-200 bg-white">
-      <div className="border-b border-stone-200 bg-stone-50/70 px-4 py-3 lg:px-5">
+    <aside className="no-print flex h-full min-h-0 flex-col overflow-hidden border-r border-stone-200 bg-white">
+      <div className="shrink-0 border-b border-stone-200 bg-stone-50/70 px-4 py-3 lg:px-5">
         <div
           role="tablist"
           aria-label="Navigasi editor buletin"
@@ -68,7 +68,7 @@ export function EditorPanel({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-5 lg:px-6">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 lg:px-6">
         {activeTab === 'identitas' && <TabIdentitas data={data} onChange={onChange} />}
         {activeTab === 'konten' && <TabKonten data={data} onChange={onChange} />}
         {activeTab === 'media' && <TabMedia data={data} onChange={onChange} />}

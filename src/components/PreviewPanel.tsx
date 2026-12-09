@@ -710,7 +710,7 @@ export function PreviewPanel({ data, onRequestCompact }: PreviewPanelProps) {
   return (
     <section
       aria-label="Pratinjau Kertas Buletin"
-      className="print-only-container flex h-full flex-col bg-[#EAE8E1]"
+      className="print-only-container flex h-full min-h-0 flex-col overflow-hidden bg-[#EAE8E1]"
     >
       <style>{`
         @media print {
@@ -722,7 +722,7 @@ export function PreviewPanel({ data, onRequestCompact }: PreviewPanelProps) {
       `}</style>
 
       {/* Bar Indikator Kepadatan & Kontrol Zoom */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-stone-300/80 bg-[#F5F4EF] px-4 py-2.5 text-xs">
+      <div className="no-print shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-stone-300/80 bg-[#F5F4EF] px-4 py-2.5 text-xs">
         <div className="flex items-center gap-2 min-w-0">
           {overflowPages.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2 text-amber-900">
@@ -783,7 +783,7 @@ export function PreviewPanel({ data, onRequestCompact }: PreviewPanelProps) {
       {/* Kanvas Pratinjau Kertas */}
       <div
         ref={containerRef}
-        className="print-only-container flex-1 overflow-auto p-5 lg:p-7"
+        className="print-only-container min-h-0 flex-1 overflow-auto overscroll-contain p-5 lg:p-7"
       >
         <div className="print-paper-wrapper mx-auto flex flex-col items-center gap-6">
           {paginatedPages.map((pageBlocks, pageIndex) => {
