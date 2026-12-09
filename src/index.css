@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+}
+
+.font-arabic {
+  font-family: 'Amiri', 'Traditional Arabic', serif;
+}
+
+.font-bulletin-serif {
+  font-family: 'Source Serif 4', Georgia, serif;
+}
+
+.font-bulletin-display {
+  font-family: 'Playfair Display', 'Source Serif 4', Georgia, serif;
+}
+
+.font-bulletin-sans {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+/* Drop cap styling untuk paragraf pertama artikel buletin */
+.bulletin-dropcap::first-letter {
+  float: left;
+  font-size: 2.85rem;
+  line-height: 0.86;
+  padding-top: 0.14rem;
+  padding-right: 0.45rem;
+  font-weight: 700;
+  color: var(--dropcap-color, currentColor);
+}
+
+/* Mencegah blok penting terpecah antar kolom */
+.break-inside-avoid-col {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+/* Aturan cetak ketat */
+@media print {
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-container {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    display: block !important;
+  }
+
+  .print-paper-wrapper {
+    transform: none !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    display: block !important;
+  }
+
+  .print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .print-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .print-margin-guide {
+    display: none !important;
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Studio Buletin Dakwah",
+  "description": "Aplikasi web untuk menyusun, menyunting, menata letak, dan mencetak buletin dakwah Jumat atau buletin kajian mingguan secara cepat dan rapi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
